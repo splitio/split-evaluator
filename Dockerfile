@@ -1,5 +1,5 @@
 # Builder stage
-FROM harness0.harness.io/oci/docker_artifacts/hhi/node:24.22.0 AS builder
+FROM harness0.harness.io/oci/docker_artifacts/hhi/node:24.22.3 AS builder
 
 # Build stage only: needed to create and write the work dir. Not used at runtime.
 USER root
@@ -11,7 +11,7 @@ COPY package.json package-lock.json ./
 RUN npm install --only=production
 
 # Runner stage
-FROM harness0.harness.io/oci/docker_artifacts/hhi/node:24.22.0 AS runner
+FROM harness0.harness.io/oci/docker_artifacts/hhi/node:24.22.3 AS runner
 
 # The base image runs as uid 1000 (non-root) by default.
 USER root
