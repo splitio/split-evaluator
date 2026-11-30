@@ -1,28 +1,27 @@
 # Builder stage
 FROM harness0.harness.io/oci/docker_artifacts/hhi/node:24.22.3 AS builder
 
-# Build stage only: needed to create and write the work dir. Not used at runtime.
-USER root
-
-WORKDIR /usr/src/split-evaluator
+WORKDIR /app
 
 COPY package.json package-lock.json ./
 
-RUN npm install --only=production
+RUN npm ci --omit=dev
 
 # Runner stage
 FROM harness0.harness.io/oci/docker_artifacts/hhi/node:24.22.3 AS runner
 
-# The base image runs as uid 1000 (non-root) by default.
+# The HHI base image runs as uid 1000 (non-root) and its default work dir is /app.
+# Files stay root-owned and read-only for the app: it does not write to its own directory.
 USER root
-WORKDIR /usr/src/split-evaluator
-RUN chown 1000:1000 /usr/src/split-evaluator
+WORKDIR /app
+
+COPY --from=builder /app/node_modules ./node_modules
+
+COPY . .
+
+RUN chmod -R a+rX /app
 
 USER 1000
-
-COPY --from=builder --chown=1000:1000 /usr/src/split-evaluator/node_modules ./node_modules
-
-COPY --chown=1000:1000 . .
 
 EXPOSE 7548
 
