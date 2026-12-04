@@ -18,6 +18,10 @@ RUN apk upgrade --no-cache \
     && npm install -g npm@12.2.3 \
     && npm cache clean --force
 
+# npm 12 still bundles tar 7.x, which has unfixed CVEs (fixed only in tar 8). The runtime only
+# executes `npm start` (npm run), which does not use tar (only install/pack/publish do), so remove it.
+RUN rm -rf /usr/lib/node_modules/npm/node_modules/tar
+
 COPY --from=builder /usr/src/split-evaluator/node_modules ./node_modules
 
 COPY . .
