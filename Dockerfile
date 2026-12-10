@@ -18,9 +18,15 @@ RUN apk upgrade --no-cache \
     && npm install -g npm@12.2.3 \
     && npm cache clean --force
 
-# npm 12 still bundles tar 7.x, which has unfixed CVEs (fixed only in tar 8). The runtime only
-# executes `npm start` (npm run), which does not use tar (only install/pack/publish do), so remove it.
-RUN rm -rf /usr/lib/node_modules/npm/node_modules/tar
+# npm 12 still bundles tar 7.x (fixed only in tar 8), node-gyp with undici 6.29.1 (fixed in 6.29.2, not shipped by any npm release yet)
+# and postcss-selector-parser 7.1.6 (only used by `npm query`). The runtime only executes `npm start` (npm run), which uses none of them
+# (only install/pack/rebuild/query do; native modules are built in the builder stage), so remove them.
+# The global npm lives under `npm root -g` (/usr/local/lib/node_modules on this image), so resolve the path instead of hardcoding it,
+# and fail the build if any of the directories is still there.
+RUN NPM_MODULES="$(npm root -g)/npm/node_modules" \
+    && rm -rf "$NPM_MODULES/tar" "$NPM_MODULES/node-gyp" "$NPM_MODULES/undici" "$NPM_MODULES/postcss-selector-parser" \
+    && for d in tar node-gyp undici postcss-selector-parser; do test ! -e "$NPM_MODULES/$d" || exit 1; done \
+    && npm --version
 
 COPY --from=builder /usr/src/split-evaluator/node_modules ./node_modules
 
